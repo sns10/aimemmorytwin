@@ -11,6 +11,7 @@ import {
   type MatchPayload,
 } from "@/lib/activities.functions";
 import { submitEvent } from "@/lib/memorytwin.functions";
+import { RichText } from "@/components/RichText";
 
 const setQuery = (id: string) =>
   queryOptions({
@@ -258,11 +259,11 @@ function PlayPage() {
               onClick={() => setFlipped(true)}
               className="mt-4 w-full rounded-lg border border-border p-8 text-center"
             >
-              <p className="text-base">{(current.payload as FlashcardPayload).front}</p>
+              <p className="text-base"><RichText text={(current.payload as FlashcardPayload).front} /></p>
               {flipped ? (
                 <>
                   <p className="mt-4 text-lg text-primary">
-                    {(current.payload as FlashcardPayload).back}
+                    <RichText text={(current.payload as FlashcardPayload).back} />
                   </p>
                   {(current.payload as FlashcardPayload).why && (
                     <p className="mt-2 text-xs text-muted-foreground">

@@ -28,6 +28,7 @@ import {
 } from "@/lib/course.functions";
 import { submitEvent, explainMisconception } from "@/lib/memorytwin.functions";
 import { StageBadge } from "@/components/StageBadge";
+import { RichText } from "@/components/RichText";
 import { stageBlurb } from "@/lib/stage";
 import { difficultyFitLabel, pickQuestionIndex } from "@/lib/adaptive";
 import type { QuestionRow } from "@/lib/course.functions";
@@ -378,8 +379,8 @@ function LearnPanel({
             </div>
           )}
           {l.kind !== "video" && l.body && (
-            <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-foreground">
-              {l.body}
+            <p className="mt-4 text-sm leading-relaxed text-foreground">
+              <RichText text={l.body} />
             </p>
           )}
         </div>
@@ -609,7 +610,9 @@ function PracticePanel({
             </span>
           )}
         </div>
-        <h3 className="mt-2 font-serif text-2xl font-semibold leading-snug">{q.question}</h3>
+        <h3 className="mt-2 font-serif text-2xl font-semibold leading-snug">
+          <RichText text={q.question} />
+        </h3>
         <div className="mt-6 space-y-3">
           {q.options.map((opt, i) => {
             const isSel = selected === i;
@@ -699,7 +702,12 @@ function ApplyPanel({
   const submit = useServerFn(submitAssignment);
   const [response, setResponse] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ score: number; feedback: string } | null>(null);
+  // Keeps the graded question's model answer: after grading, ws.assignment moves on to the next one.
+  const [result, setResult] = useState<{
+    score: number;
+    feedback: string;
+    rubric: string;
+  } | null>(null);
 
   if (!ws.assignment) {
     return (
@@ -709,7 +717,7 @@ function ApplyPanel({
     );
   }
 
-  const gated = ws.stage === "learn" || ws.stage === "practice";
+  const early = ws.stage === "learn" || ws.stage === "practice";
   const mastered = (result?.score ?? 0) >= 0.7 || ws.stage === "master";
 
   const onSubmit = async () => {
@@ -717,10 +725,12 @@ function ApplyPanel({
     if (response.trim().length < 10) return;
     setBusy(true);
     try {
+      const rubric = ws.assignment.rubric;
       const r = await submit({
         data: { assignment_id: ws.assignment.id, response: response.trim() },
       });
-      setResult(r);
+      setResult({ ...r, rubric });
+      setResponse("");
       qc.invalidateQueries({ queryKey: ["topic-ws", topicId] });
       qc.invalidateQueries({ queryKey: ["course-tree"] });
       qc.invalidateQueries({ queryKey: ["overview"] });
@@ -765,49 +775,48 @@ function ApplyPanel({
           Assignment · AI graded
         </span>
         <h3 className="mt-2 font-serif text-2xl font-semibold">{ws.assignment.title}</h3>
-        <p className="mt-2 text-sm leading-relaxed">{ws.assignment.prompt}</p>
-        <p className="mt-3 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-          Rubric: {ws.assignment.rubric}
+        <p className="mt-2 text-sm leading-relaxed">
+          <RichText text={ws.assignment.prompt} />
         </p>
-
-        {gated ? (
-          <p className="mt-4 rounded-lg border border-dashed border-border bg-background p-4 text-sm text-muted-foreground">
-            Complete practice to at least 65% mastery before submitting an assignment.
+        {early && (
+          <p className="mt-3 text-xs text-muted-foreground">
+            Tip: a few practice questions first usually makes this easier, but you can try it now.
           </p>
-        ) : (
-          <>
-            <textarea
-              value={response}
-              onChange={(e) => setResponse(e.target.value)}
-              rows={6}
-              placeholder="Write your answer in your own words…"
-              className="mt-4 w-full rounded-xl border border-border bg-background p-3 text-sm focus:border-primary focus:outline-none"
-            />
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">
-                {response.trim().length} chars · min 10
-              </span>
-              <button
-                onClick={onSubmit}
-                disabled={busy || response.trim().length < 10}
-                className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
-              >
-                {busy ? "Grading…" : "Submit for AI grading"}
-              </button>
-            </div>
-          </>
         )}
+
+        <textarea
+          value={response}
+          onChange={(e) => setResponse(e.target.value)}
+          rows={6}
+          placeholder="Write your answer in your own words…"
+          className="mt-4 w-full rounded-xl border border-border bg-background p-3 text-sm focus:border-primary focus:outline-none"
+        />
+        <div className="mt-3 flex items-center justify-between">
+          <span className="text-xs text-muted-foreground">
+            {response.trim().length} chars · min 10
+          </span>
+          <button
+            onClick={onSubmit}
+            disabled={busy || response.trim().length < 10}
+            className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50"
+          >
+            {busy ? "Grading…" : "Submit for AI grading"}
+          </button>
+        </div>
       </div>
 
-      {result && !mastered && (
+      {result && (
         <div className="rounded-2xl border border-primary/30 bg-primary/5 p-6">
           <div className="flex items-center gap-2 text-primary">
             <Sparkles className="h-4 w-4" />
             <span className="text-[11px] font-medium uppercase tracking-wide">
-              AI feedback · {Math.round(result.score * 100)}%
+              AI feedback on your last answer · {Math.round(result.score * 100)}%
             </span>
           </div>
           <p className="mt-2 text-sm leading-relaxed">{result.feedback}</p>
+          <p className="mt-3 rounded-lg bg-background p-3 text-xs text-muted-foreground">
+            <RichText text={result.rubric} />
+          </p>
         </div>
       )}
 

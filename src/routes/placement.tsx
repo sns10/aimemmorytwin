@@ -5,6 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { Sparkles, ArrowRight } from "lucide-react";
 import { getPlacementSet, submitPlacement } from "@/lib/placement.functions";
 import { pickQuestionIndex, difficultyFitLabel } from "@/lib/adaptive";
+import { RichText } from "@/components/RichText";
 
 export const Route = createFileRoute("/placement")({
   ssr: false,
@@ -160,7 +161,7 @@ function PlacementPage() {
               {difficultyFitLabel(question.difficulty, ability)}
             </span>
           </div>
-          <p className="mt-4 text-base font-medium">{question.question}</p>
+          <p className="mt-4 text-base font-medium"><RichText text={question.question} /></p>
           <div className="mt-4 grid gap-2">
             {question.options.map((opt, i) => (
               <button

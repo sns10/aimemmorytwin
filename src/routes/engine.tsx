@@ -222,7 +222,7 @@ function EnginePage() {
   });
 
   const snapshot = {
-    topic: "Ionic Bonds",
+    topic: "Boyle's Law",
     mastery_probability: Number(after.toFixed(4)),
     memory_stability_days: Number(newStability.toFixed(3)),
     last_reviewed_at: lastReviewed.toISOString(),

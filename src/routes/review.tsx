@@ -6,6 +6,7 @@ import { ArrowLeft, Check, Flame, X, CalendarClock, Sparkles } from "lucide-reac
 import { getReviewQueue, type ReviewItem } from "@/lib/review.functions";
 import { submitEvent, explainMisconception } from "@/lib/memorytwin.functions";
 import { DemoBanner } from "@/components/DemoBanner";
+import { RichText } from "@/components/RichText";
 
 const reviewQuery = queryOptions({
   queryKey: ["review-queue"],
@@ -281,7 +282,7 @@ function ReviewCard({
       </div>
 
       <div className="p-5">
-        <p className="font-serif text-xl leading-snug">{item.question}</p>
+        <p className="font-serif text-xl leading-snug"><RichText text={item.question} /></p>
         <div className="mt-4 grid gap-2">
           {item.options.map((opt, i) => {
             const isCorrect = i === item.correct_index;

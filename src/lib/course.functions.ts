@@ -225,9 +225,8 @@ export const getTopicWorkspace = createServerFn({ method: "GET" })
         .from("assignments")
         .select("id, title, prompt, rubric, difficulty")
         .eq("concept_id", data.topic_id)
-        .order("created_at")
-        .limit(1)
-        .maybeSingle(),
+        .order("difficulty")
+        .order("id"),
       supabase
         .from("knowledge_states")
         .select("mastery_probability, memory_stability, last_reviewed_at, next_revision_at")
@@ -236,7 +235,7 @@ export const getTopicWorkspace = createServerFn({ method: "GET" })
         .maybeSingle(),
       supabase
         .from("assignment_submissions")
-        .select("id, response, ai_score, ai_feedback, created_at")
+        .select("id, assignment_id, response, ai_score, ai_feedback, created_at")
         .eq("student_id", studentId)
         .eq("concept_id", data.topic_id)
         .order("created_at", { ascending: false }),
@@ -268,6 +267,11 @@ export const getTopicWorkspace = createServerFn({ method: "GET" })
     if (!tRes.data) throw new Error("Topic not found");
 
     const t = tRes.data;
+    // Serve the easiest written question not yet answered; once all are done, start over.
+    const answered = new Set((subsRes.data ?? []).map((s) => s.assignment_id));
+    const allAssignments = aRes.data ?? [];
+    const nextAssignment =
+      allAssignments.find((a) => !answered.has(a.id)) ?? allAssignments[0] ?? null;
     const chapterName =
       (stRes.data ?? []).find((c) => c.id === t.chapter_id)?.name ?? "";
 
@@ -342,13 +346,13 @@ export const getTopicWorkspace = createServerFn({ method: "GET" })
         explanation: q.explanation,
         sort_order: q.sort_order,
       })),
-      assignment: aRes.data
+      assignment: nextAssignment
         ? {
-            id: aRes.data.id,
-            title: aRes.data.title,
-            prompt: aRes.data.prompt,
-            rubric: aRes.data.rubric,
-            difficulty: Number(aRes.data.difficulty),
+            id: nextAssignment.id,
+            title: nextAssignment.title,
+            prompt: nextAssignment.prompt,
+            rubric: nextAssignment.rubric,
+            difficulty: Number(nextAssignment.difficulty),
           }
         : null,
       submissions: (subsRes.data ?? []).map((s) => ({
@@ -439,7 +443,7 @@ export const submitAssignment = createServerFn({ method: "POST" })
               {
                 role: "system",
                 content:
-                  "You are a warm 10th-grade tutor grading a short answer. Return ONLY JSON of the form {\"score\": number between 0 and 1, \"feedback\": string of 2 short sentences}. Score 1.0 = fully correct with a good example, 0.7 = mostly correct, 0.4 = partial, 0.0 = wrong. Feedback should name the strongest part and the single most important thing to improve. No preamble, no markdown, JSON only.",
+                  "You are a warm 10th-grade tutor grading a short answer. Return ONLY JSON of the form {\"score\": number between 0 and 1, \"feedback\": string of 2 short sentences}. If the rubric gives a model answer and marks, score as the fraction of the marks an examiner would award against it. Otherwise: 1.0 = fully correct with a good example, 0.7 = mostly correct, 0.4 = partial, 0.0 = wrong. Feedback should name the strongest part and the single most important thing to improve. No preamble, no markdown, JSON only.",
               },
               {
                 role: "user",

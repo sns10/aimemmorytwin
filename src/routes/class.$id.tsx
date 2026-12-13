@@ -13,6 +13,7 @@ import {
   Link2,
 } from "lucide-react";
 import { getClassDashboard, type Suggestion } from "@/lib/class.functions";
+import { RichText } from "@/components/RichText";
 
 const dashQuery = (id: string) =>
   queryOptions({
@@ -289,7 +290,7 @@ function ClassPage() {
                         {q.flag}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm">{q.question}</p>
+                        <p className="text-sm"><RichText text={q.question} /></p>
                         <p className="text-xs text-muted-foreground">
                           {q.concept_name} · {q.attempts} attempts · {pct(q.accuracy)} correct
                         </p>

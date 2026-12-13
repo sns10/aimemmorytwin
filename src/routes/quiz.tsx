@@ -9,6 +9,7 @@ import {
   explainMisconception,
   type ConceptWithState,
 } from "@/lib/memorytwin.functions";
+import { RichText } from "@/components/RichText";
 
 const recsQuery = queryOptions({
   queryKey: ["recommendations"],
@@ -166,7 +167,7 @@ function Quiz() {
             {q.subject}
           </span>
           <h2 className="mt-2 font-serif text-2xl font-semibold leading-snug sm:text-3xl">
-            {q.question}
+            <RichText text={q.question} />
           </h2>
 
           <div className="mt-6 space-y-3">

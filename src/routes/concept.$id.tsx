@@ -3,6 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, XCircle, Brain } from "lucide-react";
 import { getConceptDetail } from "@/lib/memorytwin.functions";
 import { DemoBanner } from "@/components/DemoBanner";
+import { RichText } from "@/components/RichText";
 
 const conceptDetailQuery = (id: string) =>
   queryOptions({
@@ -110,7 +111,7 @@ function ConceptDetail() {
 
         <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm">
           <h2 className="font-serif text-xl font-semibold">Sample question</h2>
-          <p className="mt-2 text-sm text-foreground">{concept.question}</p>
+          <p className="mt-2 text-sm text-foreground"><RichText text={concept.question} /></p>
           <ul className="mt-3 space-y-1 text-sm text-muted-foreground">
             {concept.options.map((o, i) => (
               <li key={i} className={i === concept.correct_index ? "text-foreground" : ""}>
