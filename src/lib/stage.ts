@@ -38,7 +38,7 @@ export function stageLabel(s: Stage): string {
 
 export function stageBlurb(s: Stage): string {
   switch (s) {
-    case "learn": return "Watch the lesson to unlock practice.";
+    case "learn": return "Start with the lesson, or jump straight to practice.";
     case "practice": return "Drill the quiz until mastery hits 65%.";
     case "apply": return "Write a short explanation to prove you can apply it.";
     case "master": return "Locked in — memory is stable.";

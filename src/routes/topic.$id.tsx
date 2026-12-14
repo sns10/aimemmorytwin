@@ -58,9 +58,9 @@ function TopicPage() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const suggested: Tab =
-    ws.stage === "learn"
+    ws.stage === "learn" || ws.stage === "master"
       ? "learn"
-      : ws.stage === "apply" || ws.stage === "master"
+      : ws.stage === "apply"
         ? "apply"
         : "practice";
   const [tab, setTab] = useState<Tab>(suggested);
@@ -148,41 +148,49 @@ function TopicPage() {
         {/* Stage checkpoints — independent lanes */}
         <StageCheckpoints ws={ws} active={tab} onPick={setTab} />
 
-        {ws.stage === "master" ? (
-          <MasteredPanel ws={ws} topicId={id} onReview={() => setTab("practice")} />
-        ) : (
-          <>
-            {/* Tabs */}
-            <div className="mt-8 flex gap-2 rounded-full border border-border bg-card p-1 text-sm">
-              {(["learn", "practice", "apply"] as Tab[]).map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setTab(t)}
-                  className={
-                    "flex-1 rounded-full px-3 py-1.5 transition " +
-                    (tab === t
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:text-foreground")
-                  }
-                >
-                  {t === "learn" ? "Learn" : t === "practice" ? "Practice" : "Apply"}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-6">
-              {tab === "learn" && (
-                <LearnPanel ws={ws} onOpenLesson={onOpenLesson} onDone={() => setTab("practice")} />
-              )}
-              {tab === "practice" && (
-                <PracticePanel ws={ws} topicId={id} onDone={() => setTab("apply")} />
-              )}
-              {tab === "apply" && (
-                <ApplyPanel ws={ws} topicId={id} onDone={() => navigate({ to: "/" })} />
-              )}
-            </div>
-          </>
+        {ws.stage === "master" && (
+          <MasteredPanel
+            ws={ws}
+            topicId={id}
+            onReview={() => {
+              setTab("practice");
+              document.getElementById("topic-tabs")?.scrollIntoView({ behavior: "smooth" });
+            }}
+          />
         )}
+
+        {/* Tabs */}
+        <div
+          id="topic-tabs"
+          className="mt-8 flex gap-2 rounded-full border border-border bg-card p-1 text-sm"
+        >
+          {(["learn", "practice", "apply"] as Tab[]).map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={
+                "flex-1 rounded-full px-3 py-1.5 transition " +
+                (tab === t
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground")
+              }
+            >
+              {t === "learn" ? "Learn" : t === "practice" ? "Practice" : "Apply"}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-6">
+          {tab === "learn" && (
+            <LearnPanel ws={ws} onOpenLesson={onOpenLesson} onDone={() => setTab("practice")} />
+          )}
+          {tab === "practice" && (
+            <PracticePanel ws={ws} topicId={id} onDone={() => setTab("apply")} />
+          )}
+          {tab === "apply" && (
+            <ApplyPanel ws={ws} topicId={id} onDone={() => navigate({ to: "/" })} />
+          )}
+        </div>
 
         <p className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
           <Save className="h-3.5 w-3.5" />
@@ -331,28 +339,14 @@ function LearnPanel({
   onOpenLesson: () => void;
   onDone: () => void;
 }) {
-  const [done, setDone] = useState(false);
-  if (done || ws.lessons.some((l) => l.viewed)) {
-    return (
-      <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-6">
-        <div className="flex items-center gap-2 text-emerald-600">
-          <CheckCircle2 className="h-5 w-5" />
-          <span className="font-serif text-lg font-semibold">Lesson complete</span>
-        </div>
-        <p className="mt-2 text-sm text-foreground">
-          Awareness built. The next step is to drill a few questions so the idea sticks.
-        </p>
-        <button
-          onClick={onDone}
-          className="mt-4 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
-        >
-          Start practice →
-        </button>
-      </div>
-    );
-  }
+  const viewed = ws.lessons.some((l) => l.viewed);
   return (
     <div className="space-y-6">
+      {viewed && (
+        <p className="flex items-center gap-2 text-sm text-emerald-600">
+          <CheckCircle2 className="h-4 w-4" /> Lesson complete. Read it again any time.
+        </p>
+      )}
       {ws.lessons.map((l) => (
         <div key={l.id} className="rounded-2xl border border-border bg-card p-6">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -389,11 +383,11 @@ function LearnPanel({
       <button
         onClick={() => {
           onOpenLesson();
-          setDone(true);
+          onDone();
         }}
         className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"
       >
-        Mark lesson done → Practice
+        {viewed ? "Go to practice →" : "Mark lesson done → Practice"}
       </button>
     </div>
   );
