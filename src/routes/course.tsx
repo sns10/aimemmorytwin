@@ -5,6 +5,7 @@ import { getCourseTree } from "@/lib/course.functions";
 import { StageBadge } from "@/components/StageBadge";
 import { DemoBanner } from "@/components/DemoBanner";
 import { nextActionFor, stageBlurb } from "@/lib/stage";
+import { masteryText } from "@/lib/today";
 
 const treeQuery = queryOptions({
   queryKey: ["course-tree"],
@@ -106,7 +107,9 @@ function CoursePage() {
                                 <StageBadge stage={t.stage} />
                               </div>
                               <p className="mt-1 truncate text-xs text-muted-foreground">
-                                {stageBlurb(t.stage)} · {Math.round(t.mastery * 100)}% mastered
+                                {stageBlurb(t.stage)} ·{" "}
+                                {masteryText(t.mastery, t.last_reviewed_at, t.has_viewed_lesson)}
+                                {t.last_reviewed_at && " mastered"}
                               </p>
                             </div>
                             <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">

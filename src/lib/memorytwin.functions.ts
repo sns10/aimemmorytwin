@@ -28,7 +28,6 @@ export const getStudentOverview = createServerFn({ method: "GET" }).handler(
   async (): Promise<{
     student: { id: string; name: string; daily_briefing: string | null };
     concepts: ConceptWithState[];
-    dueCount: number;
   }> => {
     const { resolveStudent } = await import("./session.server");
     const { supabase, studentId } = await resolveStudent();
@@ -54,7 +53,6 @@ export const getStudentOverview = createServerFn({ method: "GET" }).handler(
     const stateByConcept = new Map(
       (statesRes.data ?? []).map((s) => [s.concept_id, s as KnowledgeRow]),
     );
-    const now = Date.now();
     const concepts: ConceptWithState[] = (conceptsRes.data ?? []).map((c) => {
       const state =
         stateByConcept.get(c.id) ??
@@ -82,14 +80,9 @@ export const getStudentOverview = createServerFn({ method: "GET" }).handler(
       };
     });
 
-    const dueCount = concepts.filter(
-      (c) => new Date(c.state.next_revision_at).getTime() <= now,
-    ).length;
-
     return {
       student: studentRes.data ?? { id: studentId, name: "Alex", daily_briefing: null },
       concepts,
-      dueCount,
     };
   },
 );
@@ -480,7 +473,7 @@ export const generateDailyBriefing = createServerFn({ method: "POST" }).handler(
       const days = last ? (now - last.getTime()) / 86_400_000 : 999;
       const R = last ? Math.exp(-days / Math.max(0.1, stability)) : 0.5;
       if (mastery > 0.9 && !due) mastered.push(`${name} (${Math.round(mastery * 100)}%)`);
-      else if (due || R < 0.8)
+      else if (last && (due || R < 0.8))
         atRisk.push(`${name} (retention ~${Math.round(R * 100)}%)`);
       else upcoming.push({ name, mastery });
     }

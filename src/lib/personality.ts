@@ -120,6 +120,7 @@ export interface ExplanationFacts {
   topicName: string;
   lane: "learn" | "practice" | "apply" | "review";
   mastery: number;         // 0..1
+  tested: boolean;         // false = mastery is only the starting guess
   retrievability: number;  // 0..1
   due: boolean;
   prereqReady: boolean;
@@ -143,6 +144,7 @@ export function characteristicExplanation(f: ExplanationFacts): string {
         ? "Its prerequisite is already solid, so this is the cheapest new idea to add right now."
         : "New material — the earlier topic in this chapter is still open, so expect this one to feel steep.";
     case "practice":
+      if (!f.tested) return "You have opened the lesson. A few questions will show what stayed with you.";
       return `Mastery is estimated at ${m}% — the weakest point in your model, so practice here moves the needle most.`;
     case "apply":
       return `Mastery is ${m}%: high enough that writing your own explanation should stick rather than frustrate.`;

@@ -178,7 +178,7 @@ export function RetentionChart({ concepts }: Props) {
       </div>
 
       {/* legend */}
-      <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {legend.map((s) => {
           const label =
             s.tThreshold <= 0

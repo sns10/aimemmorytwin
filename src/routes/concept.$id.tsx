@@ -3,6 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, XCircle, Brain } from "lucide-react";
 import { getConceptDetail } from "@/lib/memorytwin.functions";
 import { DemoBanner } from "@/components/DemoBanner";
+import { rememberedFor } from "@/lib/today";
 import { RichText } from "@/components/RichText";
 
 const conceptDetailQuery = (id: string) =>
@@ -92,11 +93,11 @@ function ConceptDetail() {
         </p>
 
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
-          <Metric label="Mastery" value={`${pct}%`} hint="Bayesian estimate" />
+          <Metric label="Mastery" value={last ? `${pct}%` : "Not tested yet"} hint="Bayesian estimate" />
           <Metric
-            label="Memory stability"
-            value={`${stability.toFixed(1)}d`}
-            hint="Half-life of recall"
+            label="Remembered for"
+            value={last ? rememberedFor(stability) : "—"}
+            hint="Memory stability: recall falls to 37% by then"
           />
           <Metric
             label="Recall now"

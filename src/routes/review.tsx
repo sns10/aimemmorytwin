@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { ArrowLeft, Check, Flame, X, CalendarClock, Sparkles } from "lucide-react";
 import { getReviewQueue, type ReviewItem } from "@/lib/review.functions";
 import { submitEvent, explainMisconception } from "@/lib/memorytwin.functions";
+import { REVIEW_BATCH } from "@/lib/today";
 import { DemoBanner } from "@/components/DemoBanner";
 import { RichText } from "@/components/RichText";
 
@@ -16,7 +17,8 @@ const reviewQuery = queryOptions({
 
 export const Route = createFileRoute("/review")({
   ssr: false,
-  loader: ({ context }) => context.queryClient.ensureQueryData(reviewQuery),
+  // Always fetch: the sitting below is fixed from this list, so it must not be a stale one.
+  loader: ({ context }) => context.queryClient.fetchQuery(reviewQuery),
   component: ReviewPage,
   head: () => ({
     meta: [
@@ -46,8 +48,13 @@ function ReviewPage() {
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState<{ correct: number; total: number }>({ correct: 0, total: 0 });
 
-  const item = data.due[index] ?? null;
+  // One short sitting, fixed at the start so a background refetch can't shift the cards.
+  const [batch, setBatch] = useState(() => data.due.slice(0, REVIEW_BATCH));
+  const [answered, setAnswered] = useState<string[]>([]);
+
+  const item = batch[index] ?? null;
   const finished = !item;
+  const more = data.due.filter((d) => !answered.includes(d.concept_id)).slice(0, REVIEW_BATCH);
 
   return (
     <div className="min-h-screen bg-secondary/60">
@@ -73,28 +80,42 @@ function ReviewPage() {
               <Check className="h-5 w-5 text-primary" />
             </div>
             <h2 className="mt-3 font-serif text-2xl font-bold">
-              {done.total > 0 ? "Queue cleared" : "Nothing due right now"}
+              {done.total > 0 ? "Well done. That is today's review." : "Nothing due right now"}
             </h2>
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
               {done.total > 0
                 ? `${done.correct}/${done.total} recalled correctly. Each answer pushed the next review further out.`
                 : "Your memory model says every studied concept is still above the retention threshold. Come back when something starts fading."}
             </p>
-            <Link
-              to="/"
-              className="mt-5 inline-flex items-center gap-2 bg-primary px-4 py-2 text-xs font-medium uppercase tracking-widest text-primary-foreground hover:bg-foreground"
-            >
-              Back to dashboard
-            </Link>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-4">
+              <Link
+                to="/"
+                className="inline-flex items-center gap-2 bg-primary px-4 py-2 text-xs font-medium uppercase tracking-widest text-primary-foreground hover:bg-foreground"
+              >
+                Back to home
+              </Link>
+              {more.length > 0 && (
+                <button
+                  onClick={() => {
+                    setBatch(more);
+                    setIndex(0);
+                  }}
+                  className="text-xs font-medium uppercase tracking-widest text-muted-foreground hover:text-primary"
+                >
+                  Do {more.length} more
+                </button>
+              )}
+            </div>
           </div>
         ) : (
           <ReviewCard
             key={item.concept_id + index}
             item={item}
             position={index + 1}
-            total={data.due.length}
+            total={batch.length}
             onNext={(wasCorrect) => {
               setDone((d) => ({ correct: d.correct + (wasCorrect ? 1 : 0), total: d.total + 1 }));
+              setAnswered((a) => [...a, item.concept_id]);
               setIndex((i) => i + 1);
             }}
           />
@@ -160,9 +181,13 @@ function StreakPanel({
           />
           <div>
             <div className="font-serif text-2xl font-bold leading-none">
-              {streak.current_streak} day{streak.current_streak === 1 ? "" : "s"}
+              {streak.current_streak > 0
+                ? `${streak.current_streak} day${streak.current_streak === 1 ? "" : "s"}`
+                : "Start a streak today"}
             </div>
-            <div className="ink-caps mt-1 text-muted-foreground">Current streak</div>
+            {streak.current_streak > 0 && (
+              <div className="ink-caps mt-1 text-muted-foreground">Current streak</div>
+            )}
           </div>
         </div>
         <Stat label="Due now" value={String(dueCount)} />
@@ -270,7 +295,11 @@ function ReviewCard({
           <div className="mt-0.5 font-serif text-lg font-semibold">{item.concept_name}</div>
         </div>
         <div className="flex items-center gap-4 text-right">
-          <Metric label="Recall" value={`${Math.round(item.retrievability * 100)}%`} danger={item.retrievability < 0.5} />
+          <Metric
+            label="Recall"
+            value={`${Math.round(item.retrievability * 100)}%`}
+            danger={item.retrievability < 0.5}
+          />
           <Metric label="Mastery" value={`${Math.round(item.mastery * 100)}%`} />
           <Metric label="Stability" value={`${item.stability.toFixed(1)}d`} />
           <Metric
@@ -282,7 +311,9 @@ function ReviewCard({
       </div>
 
       <div className="p-5">
-        <p className="font-serif text-xl leading-snug"><RichText text={item.question} /></p>
+        <p className="font-serif text-xl leading-snug">
+          <RichText text={item.question} />
+        </p>
         <div className="mt-4 grid gap-2">
           {item.options.map((opt, i) => {
             const isCorrect = i === item.correct_index;
@@ -299,7 +330,10 @@ function ReviewCard({
                 key={i}
                 disabled={!!result || busy}
                 onClick={() => void answer(i)}
-                className={"flex items-center justify-between border px-4 py-3 text-left text-sm transition " + cls}
+                className={
+                  "flex items-center justify-between border px-4 py-3 text-left text-sm transition " +
+                  cls
+                }
               >
                 <span>{opt}</span>
                 {result && isCorrect && <Check className="h-4 w-4 text-primary" />}
@@ -312,9 +346,7 @@ function ReviewCard({
         {result && (
           <div className="mt-4 space-y-3">
             <div className="border-l-2 border-primary bg-secondary/60 px-4 py-3 text-sm">
-              <span className="font-medium">
-                {result.correct ? "Recalled." : "Missed."}
-              </span>{" "}
+              <span className="font-medium">{result.correct ? "Recalled." : "Missed."}</span>{" "}
               Mastery now {Math.round(result.mastery * 100)}% · next review{" "}
               {relativeDays(result.next_revision_at)}.
             </div>

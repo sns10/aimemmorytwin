@@ -30,6 +30,7 @@ import { submitEvent, explainMisconception } from "@/lib/memorytwin.functions";
 import { StageBadge } from "@/components/StageBadge";
 import { RichText } from "@/components/RichText";
 import { stageBlurb } from "@/lib/stage";
+import { masteryText, rememberedFor } from "@/lib/today";
 import { difficultyFitLabel, pickQuestionIndex } from "@/lib/adaptive";
 import type { QuestionRow } from "@/lib/course.functions";
 
@@ -118,8 +119,18 @@ function TopicPage() {
 
         {/* Progress rail */}
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          <StatCard label="Mastery" value={`${Math.round(ws.state.mastery * 100)}%`} />
-          <StatCard label="Memory stability" value={`${ws.state.stability.toFixed(1)} d`} />
+          <StatCard
+            label="Mastery"
+            value={masteryText(
+              ws.state.mastery,
+              ws.state.last_reviewed_at,
+              ws.lessons[0]?.viewed ?? false,
+            )}
+          />
+          <StatCard
+            label="Remembered for"
+            value={ws.state.last_reviewed_at ? rememberedFor(ws.state.stability) : "—"}
+          />
           <StatCard
             label="Best assignment"
             value={ws.submissions[0] ? `${Math.round(ws.submissions[0].ai_score * 100)}%` : "—"}
@@ -260,7 +271,11 @@ function StageCheckpoints({
     {
       key: "practice",
       label: "Practice",
-      sub: practiceDone ? "Mastery 65%+" : `Mastery ${Math.round(ws.state.mastery * 100)}%`,
+      sub: practiceDone
+        ? "Mastery 65%+"
+        : ws.state.last_reviewed_at
+          ? `Mastery ${Math.round(ws.state.mastery * 100)}%`
+          : "Not started",
       icon: <Dumbbell className="h-3.5 w-3.5" />,
       done: practiceDone,
       pct: practicePct,
@@ -890,9 +905,9 @@ function MasteredPanel({
             </p>
           </div>
           <div className="rounded-xl border border-border bg-background p-4">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Stability</p>
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Remembered for</p>
             <p className="mt-1 font-serif text-2xl font-semibold">
-              {ws.state.stability.toFixed(1)}d
+              {rememberedFor(ws.state.stability)}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-background p-4">

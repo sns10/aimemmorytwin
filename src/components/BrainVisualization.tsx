@@ -10,6 +10,7 @@ export type BrainNode = {
   mastery: number;      // 0..1
   retention: number;    // 0..1 (R = exp(-days/stability))
   due: boolean;
+  started: boolean;
 };
 
 function toNodes(concepts: ConceptWithState[]): BrainNode[] {
@@ -27,12 +28,14 @@ function toNodes(concepts: ConceptWithState[]): BrainNode[] {
       name: c.name,
       mastery: c.state.mastery_probability,
       retention: Math.max(0, Math.min(1, R)),
-      due: new Date(c.state.next_revision_at).getTime() <= now,
+      due: last !== null && new Date(c.state.next_revision_at).getTime() <= now,
+      started: last !== null,
     };
   });
 }
 
 export function nodeColor(n: BrainNode): string {
+  if (!n.started) return "#b9b4aa";
   // Red-ink for at-risk / due; ink-black for strong mastery; gray for medium.
   if (n.due || n.retention < 0.5) return "#8b1a1a";
   if (n.mastery >= 0.8) return "#0d0d0d";
@@ -55,13 +58,13 @@ export function BrainVisualization({
   const focus = activeId ?? hovered;
   const focusNode = nodes.find((n) => n.id === focus) ?? null;
 
-  const activeCount = nodes.length;
-  const avgRetention = nodes.length
+  const started = nodes.filter((n) => n.started);
+  const avgRetention = started.length
     ? Math.round(
-        (nodes.reduce((s, n) => s + n.retention, 0) / nodes.length) * 100,
+        (started.reduce((s, n) => s + n.retention, 0) / started.length) * 100,
       )
     : 0;
-  const atRisk = nodes.filter((n) => n.retention < 0.5 || n.due).length;
+  const atRisk = started.filter((n) => n.retention < 0.5 || n.due).length;
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-secondary/40">
@@ -81,6 +84,7 @@ export function BrainVisualization({
         <LegendDot color="#0d0d0d" label="Consolidated" />
         <LegendDot color="#a97b2c" label="Building" />
         <LegendDot color="#8b1a1a" label="Fading" />
+        <LegendDot color="#b9b4aa" label="Not started" />
       </div>
 
       {/* the 3d canvas */}
@@ -102,15 +106,17 @@ export function BrainVisualization({
       {/* hover tooltip pinned bottom-center */}
       {focusNode && (
         <div className="pointer-events-none absolute left-1/2 top-6 z-10 -translate-x-1/2 rounded-sm border border-border bg-primary px-3 py-1.5 text-[11px] font-medium text-primary-foreground shadow-lg">
-          {focusNode.name} · {Math.round(focusNode.mastery * 100)}% mastery ·{" "}
-          {Math.round(focusNode.retention * 100)}% recall
+          {focusNode.name} ·{" "}
+          {focusNode.started
+            ? `${Math.round(focusNode.mastery * 100)}% mastery · ${Math.round(focusNode.retention * 100)}% recall`
+            : "not tested yet"}
         </div>
       )}
 
       {/* readouts */}
       <div className="absolute bottom-6 left-6 z-10 flex gap-8">
-        <Readout label="Active Nodes" value={String(activeCount)} />
-        <Readout label="Retention Avg" value={`${avgRetention}%`} />
+        <Readout label="Topics studied" value={`${started.length}/${nodes.length}`} />
+        <Readout label="Retention Avg" value={started.length ? `${avgRetention}%` : "—"} />
         <Readout
           label="At Risk"
           value={String(atRisk)}

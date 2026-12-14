@@ -21,12 +21,23 @@ type Step = {
 const STEPS: Step[] = [
   {
     eyebrow: "Welcome",
+    title: "One button a day.",
+    body: (
+      <>
+        Press the big button and study for about 10 minutes. MemoryTwin picks what to do: a few
+        review questions, or the next lesson. The rest of this tour shows what is behind it, under
+        "See details". You can reopen the tour from the More menu anytime.
+      </>
+    ),
+  },
+  {
+    eyebrow: "Behind the button",
     title: "This is your Memory Twin.",
     body: (
       <>
-        The 3D brain on the left is a live model of what you know. Every concept
-        you study becomes a node on the cortex. Answer a question and the twin
-        updates in real time.
+        The 3D brain is a live model of what you know. Every topic is a dot, and it
+        stays grey until you answer a question on it. Each answer updates
+        the twin.
       </>
     ),
   },
@@ -77,17 +88,6 @@ const STEPS: Step[] = [
         <li><strong>Apply</strong> — mixed problems that turn mastery into transfer.</li>
         <li><strong>Review</strong> — spaced recall on the fading nodes, exactly when the curve says you'll forget.</li>
       </ul>
-    ),
-  },
-  {
-    eyebrow: "Ready",
-    title: "Follow the top pick.",
-    body: (
-      <>
-        The Study Plan on the right ranks every concept for you and highlights the
-        single best next activity. Hover any "Fading fastest" card to locate that
-        concept on the brain. You can reopen this tour from the header anytime.
-      </>
     ),
   },
 ];

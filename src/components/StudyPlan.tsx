@@ -93,7 +93,7 @@ const LANES: Lane[] = [
     // Prerequisite-ready topics first, then by course order.
     rank: (t, _R, prereqDone) => ({
       score: (prereqDone ? 100 : 0) - t.sort_order,
-      reason: prereqDone ? "Prereq ready" : "Prereq first",
+      reason: prereqDone ? "Ready to start" : "Comes a little later",
     }),
   },
   {
@@ -108,7 +108,7 @@ const LANES: Lane[] = [
     // Weakest mastery first — biggest gain per minute.
     rank: (t) => ({
       score: 100 - t.mastery * 100,
-      reason: `${Math.round(t.mastery * 100)}% mastery`,
+      reason: t.last_reviewed_at ? `${Math.round(t.mastery * 100)}% mastery` : "Ready to practise",
     }),
   },
   {
@@ -194,6 +194,7 @@ export function StudyPlan({
       topicName: r.topic.name,
       lane,
       mastery: r.topic.mastery,
+      tested: r.topic.last_reviewed_at !== null,
       retrievability: r.retrievability,
       due: new Date(r.topic.next_revision_at).getTime() <= now,
       prereqReady,
@@ -242,7 +243,7 @@ export function StudyPlan({
         </div>
       )}
 
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
         {LANES.map((lane) => {
           const ranked: Ranked[] = allTopics
             .filter((t) => lane.match(t.stage))
@@ -279,7 +280,7 @@ export function StudyPlan({
                     {lane.icon}
                     <h3 className="font-serif text-lg font-semibold">{lane.title}</h3>
                     <span className="rounded-full bg-background/70 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-                      {ranked.length} pending
+                      {ranked.length} topic{ranked.length === 1 ? "" : "s"}
                     </span>
                   </div>
                   <p className="mt-1 text-sm text-foreground/90">
